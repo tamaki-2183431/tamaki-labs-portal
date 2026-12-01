@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Apps Portal</title>
+  <meta name="description" content="Gensparkで開発した便利なミニアプリ・Webツールのコレクション。">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyberBg: '#0b0f19',
+            cyberCard: 'rgba(22, 30, 49, 0.75)',
+            cyberBorder: 'rgba(56, 189, 248, 0.2)',
+            cyberBorderHover: 'rgba(56, 189, 248, 0.6)',
+            primaryCyan: '#38bdf8',
+            primaryPurple: '#a855f7',
+            accentPink: '#ec4899',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            'glow-cyan': '0 0 25px -5px rgba(56, 189, 248, 0.4)',
+            'glow-purple': '0 0 30px -5px rgba(168, 85, 247, 0.4)',
+            'glow-pink': '0 0 25px -5px rgba(236, 72, 153, 0.4)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0b0f19;
+      background-image: 
+        radial-gradient(circle at 10% 15%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 90% 85%, rgba(168, 85, 247, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.05) 0%, transparent 60%);
+      background-attachment: fixed;
+      color: #f3f4f6;
+    }
+
+    .glass-card {
+      background: rgba(22, 30, 49, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+      box-shadow: 0 10px 30px -5px rgba(56, 189, 248, 0.25), 0 0 15px rgba(168, 85, 247, 0.2);
+    }
+
+    .glass-banner {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(56, 189, 248, 0.18) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+
+    /* ------------------------------------------------------------------
+       追加分（デザイン維持のための最小限の調整）
+       1) タップ領域 44px 以上: タグフィルタのみ高さを 44px に揃える
+       2) 当たり判定だけを広げる要素（見た目は元のサイズのまま）
+       3) QR モーダル / 準備中バッジ
+       ------------------------------------------------------------------ */
+
+    /* 1) タグフィルタのピル: 高さ 44px（色・角丸・文字サイズは元のまま） */
+    #tagContainer button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* 2) 見た目を変えずにタップ領域を 44px にする（透明な擬似要素で拡張） */
+    .tap-area,
+    .tap-area-icon {
+      position: relative;
+    }
+    .tap-area::after,
+    .tap-area-icon::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+    }
+    .tap-area-icon::after {
+      left: 50%;
+      right: auto;
+      width: 44px;
+      transform: translate(-50%, -50%);
+    }
+
+    /* 3) QR モーダル */
+    #qrModal {
+      -webkit-tap-highlight-color: transparent;
+    }
+    #qrBox svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #qrBox img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 準備中バッジ（起動ボタンと同寸法のミュート版） */
+    .badge-soon {
+      background: rgba(30, 41, 59, 0.8);
+      color: #9ca3af;
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      cursor: default;
+    }
+
+    /* hidden 属性は Tailwind の display より優先させる */
+    [hidden] {
+      display: none !important;
+    }
+
+    /* 4) 詳細モーダルのスクリーンショットカルーセル */
+    .shots-track {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .shots-track::-webkit-scrollbar {
+      display: none;
+    }
+    .shot {
+      flex: 0 0 auto;
+      width: 122px; /* 内側 120px（枠1px×2）= 9:19.5 × 高さ260px */
+      scroll-snap-align: start;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.9);
+    }
+    .shot {
+      cursor: zoom-in;
+    }
+    .shot img {
+      display: block;
+      width: 100%;
+      height: 260px;
+      object-fit: cover;
+    }
+
+    /* ライトボックス（拡大表示）: 画面に収まるサイズ・縦横比維持 */
+    .lightbox-img {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      background: rgba(15, 23, 42, 0.6);
+    }
+    .shot-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.45);
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+    .shot-dot.is-active {
+      width: 16px;
+      background: #38bdf8;
+    }
+    .shots-arrow {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      align-items: center;
+      justify-content: center;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #cbd5e1;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .shots-arrow:hover {
+      background: rgba(51, 65, 85, 0.95);
+      color: #ffffff;
+    }
+    .shots-arrow[disabled] {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* 詳細モーダルの起動ボタン（準備中）: 遷移しないミュート表示 */
+    #modalLaunchBtn.is-disabled {
+      background-image: none;
+      background-color: rgba(30, 41, 59, 0.8);
+      color: #9ca3af;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    body.is-locked {
+      overflow: hidden;
+    }
+  </style>
+
+  <!-- 起動スプラッシュ（design_handoff_webportal_splash / 2.4s） -->
+  <style id="splash-style">
+    #splash { position: fixed; inset: 0; z-index: 9999; background: #0b0f19; overflow: hidden; }
+    #splash[hidden] { display: none !important; }
+    #splashStage { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px;
+      margin: -960px 0 0 -540px; transform-origin: center center; will-change: transform; }
+    #splashBg { position: absolute; inset: 0; opacity: 0; }
+    #splashInner { position: absolute; inset: 0; transform-origin: 540px 1060px; will-change: transform, opacity; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-primaryCyan selection:text-black">
+
+  <!-- 起動スプラッシュ本体（JSが来る前から背景を出すため index.html に直書き） -->
+  <div id="splash" aria-hidden="true">
+    <div id="splashStage">
+      <div id="splashBg"></div>
+      <div id="splashInner"></div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+
+    <!-- Header Section -->
+    <header class="text-center mb-10 relative">
+      <!-- Glow Accent Behind Title -->
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-primaryCyan/10 blur-3xl rounded-full -z-10"></div>
+      
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primaryCyan/10 border border-primaryCyan/40 text-primaryCyan text-xs font-bold tracking-widest uppercase mb-4 shadow-glow-cyan">
+        <i class="fa-solid font-mono fa-microchip"></i> TAMAKI LABS
+      </div>
+
+      <h1 class="text-2xl min-[400px]:text-3xl sm:text-5xl font-extrabold tracking-tight mb-3">
+        <span class="bg-gradient-to-r from-white via-primaryCyan to-primaryPurple bg-clip-text text-transparent">
+          Web Apps Portal
+        </span>
+      </h1>
+
+      <p class="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+        Gensparkで開発した便利なミニアプリ・Webツールのコレクション。<br class="hidden sm:inline">日常のメモからアウトドア、地域ライフに役立つツールをアップデート中！
+      </p>
+
+      <!-- QRで共有（ヘッダー付近） -->
+      <div class="mt-6 flex justify-center">
+        <button id="qrShareBtn" type="button"
+                class="inline-flex items-center gap-2 px-5 rounded-xl bg-slate-800/70 border border-primaryCyan/40 text-primaryCyan text-sm font-bold hover:bg-slate-700/70 hover:border-primaryCyan transition shadow-glow-cyan active:scale-95"
+                style="min-height:44px">
+          <i class="fa-solid fa-qrcode"></i> QRで共有
+        </button>
+      </div>
+    </header>
+
+    <!-- Controls Bar (Search & Filter) -->
+    <div class="glass-card rounded-2xl p-4 sm:p-5 mb-8 shadow-2xl transition-all">
+      <!-- Search Input -->
+      <div class="relative mb-4">
+        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+          <i class="fa-solid fa-magnifying-glass text-sm"></i>
+        </div>
+        <input type="text" id="searchInput" placeholder="名前・機能・タグ検索" 
+               class="w-full pl-10 pr-10 py-3 bg-slate-900/80 border border-slate-700/60 rounded-xl text-base text-gray-100 placeholder-gray-500 focus:outline-none focus:border-primaryCyan focus:ring-1 focus:ring-primaryCyan transition-all">
+        <button id="clearSearchBtn" class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-white tap-area-icon" aria-label="検索をクリア">
+          <i class="fa-solid fa-circle-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Tag Filter Buttons -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none" id="tagContainer">
+        <!-- JS dynamically fills this -->
+      </div>
+    </div>
+
+    <!-- Stats & Counter -->
+    <div class="flex items-center justify-between text-xs text-gray-400 mb-4 px-1">
+      <div>
+        表示中: <span id="appCount" class="font-bold text-primaryCyan">0</span> 件のアプリ
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>常時起動中</span>
+      </div>
+    </div>
+
+    <!-- App Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-16" id="appGrid">
+      <!-- Cards rendered by JS -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 glass-card rounded-2xl mb-16">
+      <div class="text-4xl mb-3">🔍</div>
+      <h3 class="text-lg font-bold text-gray-200 mb-1">条件に一致するアプリが見つかりません</h3>
+      <p class="text-gray-400 text-sm mb-4">キーワードを変えるか、タグフィルターを解除してみてください。</p>
+      <button id="resetFilterBtn" class="px-4 py-2 bg-primaryCyan/20 text-primaryCyan border border-primaryCyan/50 rounded-xl text-xs font-bold hover:bg-primaryCyan/30 transition tap-area">
+        フィルターをリセット
+      </button>
+    </div>
+
+    <!-- Genspark Referral Banner Section -->
+    <section id="referralBanner" class="glass-banner rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden shadow-2xl mb-12" hidden>
+      <!-- Glow effect inside banner -->
+      <div class="absolute -top-12 -right-12 w-48 h-48 bg-primaryPurple/30 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-12 -left-12 w-48 h-48 bg-primaryCyan/30 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 max-w-2xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primaryPurple/20 border border-primaryPurple/40 text-purple-300 text-xs font-semibold mb-3">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Genspark AI Powered
+        </div>
+        
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-3 tracking-tight">
+          紹介リンクで Genspark をはじめると、お互いに 10,000 クレジット
+        </h2>
+
+        <p class="text-gray-300 text-xs sm:text-sm leading-relaxed mb-6">
+          このギャラリーのアプリはすべて <strong class="text-primaryCyan">Genspark</strong> で作成しています。招待リンクから Plus / Pro の年間プランに登録すると、あなたと私の両方に <strong class="text-purple-300">10,000 クレジット</strong>が贈られます（紹介は最大5名まで・ブラックフライデー期間中は初年度 50% オフ）。
+        </p>
+
+        <a href="#" data-referral-link target="_blank" rel="noopener noreferrer" 
+           class="inline-flex items-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl bg-gradient-to-r from-primaryPurple to-purple-700 hover:from-purple-500 hover:to-purple-800 text-white font-bold text-sm sm:text-base transition-all shadow-glow-purple hover:scale-105 active:scale-95">
+          <span>招待リンクで Genspark をはじめる</span>
+          <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+        </a>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-gray-500 bg-slate-950/50">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        © 2026 TAMAKI LABS.
+      </div>
+      <div class="flex items-center gap-4 text-gray-400">
+        <a href="https://www.genspark.ai/" data-official-link target="_blank" rel="noopener noreferrer" class="hover:text-primaryCyan transition tap-area"><i class="fa-solid fa-bolt"></i> Genspark 公式</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- App Detail / Launch Preview Modal -->
+  <div id="appModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card bg-slate-900/95 rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-primaryCyan/40 shadow-glow-cyan relative transform transition-all scale-95 opacity-0 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain" id="modalContent">
+      <button id="closeModalBtn" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-gray-400 hover:text-white flex items-center justify-center transition tap-area-icon">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-4 mb-4">
+        <div id="modalIcon" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primaryCyan/20 to-primaryPurple/20 border border-slate-700 flex items-center justify-center text-3xl">
+          🚗
+        </div>
+        <div>
+          <span id="modalCategory" class="text-xs font-bold text-primaryCyan uppercase tracking-wider">ライフスタイル</span>
+          <h3 id="modalTitle" class="text-xl font-bold text-white">アプリタイトル</h3>
+        </div>
+      </div>
+
+      <!-- スクリーンショット（横スクロール + ドット） -->
+      <div id="modalShots" class="mb-5 hidden">
+        <div class="shots-track" id="modalShotsTrack"></div>
+        <div class="flex items-center justify-center gap-3 mt-2">
+          <button type="button" id="modalShotsPrev" class="shots-arrow hidden sm:inline-flex" aria-label="前の画面">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+          </button>
+          <div id="modalShotsDots" class="flex items-center justify-center gap-1.5" aria-hidden="true"></div>
+          <button type="button" id="modalShotsNext" class="shots-arrow hidden sm:inline-flex" aria-label="次の画面">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <p id="modalDescription" class="text-gray-300 text-sm leading-relaxed mb-6">
+        アプリの詳しい説明文がここに入ります。
+      </p>
+
+      <div class="mb-6 p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
+        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-tags text-primaryCyan"></i> タグ情報</h4>
+        <div id="modalTags" class="flex flex-wrap gap-1.5">
+          <!-- Tags inserted by JS -->
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <a id="modalLaunchBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-3 rounded-xl bg-gradient-to-r from-primaryCyan to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm transition shadow-glow-cyan">
+          🚀 アプリを起動する
+        </a>
+        <button id="modalCloseActionBtn" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-gray-300 text-sm font-semibold transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screenshot Lightbox -->
+  <div id="shotLightbox" class="fixed inset-0 z-[70] hidden bg-black/90" style="overscroll-behavior: contain">
+    <div id="lightboxBackdrop" class="absolute inset-0"></div>
+
+    <div class="absolute inset-0 flex items-center justify-center p-4 sm:p-8 pointer-events-none">
+      <img id="lightboxImg" alt="" class="lightbox-img pointer-events-auto rounded-2xl shadow-2xl">
+    </div>
+
+    <div id="lightboxCounter"
+         class="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/85 border border-slate-700 text-xs font-bold text-gray-100 tabular-nums">1 / 4</div>
+
+    <button type="button" id="lightboxClose" aria-label="拡大表示を閉じる"
+            class="absolute top-2 right-2 w-10 h-10 rounded-full bg-slate-800/90 hover:bg-slate-700 text-gray-200 flex items-center justify-center transition tap-area-icon">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <button type="button" id="lightboxPrev" aria-label="前の画面"
+            class="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 text-gray-100 flex items-center justify-center transition">
+      <i class="fa-solid fa-chevron-left text-sm"></i>
+    </button>
+    <button type="button" id="lightboxNext" aria-label="次の画面"
+            class="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 text-gray-100 flex items-center justify-center transition">
+      <i class="fa-solid fa-chevron-right text-sm"></i>
+    </button>
+  </div>
+
+  <!-- QR Share Modal -->
+  <div id="qrModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[60] flex items-center justify-center p-4 hidden">
+    <div id="qrModalContent" class="glass-card bg-slate-900/95 rounded-3xl max-w-sm w-full p-4 sm:p-6 border border-primaryCyan/40 shadow-glow-cyan relative transform transition-all scale-95 opacity-0">
+      <button id="qrCloseBtn" type="button" aria-label="QRを閉じる"
+              class="absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-gray-400 hover:text-white flex items-center justify-center transition tap-area-icon">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primaryCyan/10 border border-primaryCyan/40 text-primaryCyan text-[11px] font-bold tracking-widest uppercase mb-3">
+          <i class="fa-solid fa-qrcode"></i> SHARE
+        </div>
+        <h3 class="text-lg font-bold text-white mb-1">QRで共有</h3>
+        <p class="text-gray-400 text-xs leading-relaxed">スマホのカメラをかざすと、このページが開きます。<br>画面を差し出してそのまま読んでもらえます。</p>
+      </div>
+
+      <div id="qrBox" class="mx-auto bg-white rounded-2xl p-3 flex items-center justify-center"
+           style="width:min(300px, calc(100vw - 80px)); height:min(300px, calc(100vw - 80px))">
+        <div id="qrTarget" class="w-full h-full"></div>
+      </div>
+
+      <p id="qrUrl" class="mt-3 text-[11px] text-gray-500 break-all text-center font-mono"></p>
+
+      <button id="qrCloseActionBtn" type="button"
+              class="mt-4 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-gray-200 text-sm font-semibold transition">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- JavaScript App Logic -->
+  <script src="./assets/qrcode.js"></script>
+  <script src="./js/apps-data.js"></script>
+  <script src="./js/app.js"></script>
+  <script src="./js/splash.js"></script>
+</body>
+</html>
