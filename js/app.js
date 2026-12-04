@@ -7,7 +7,7 @@
  * と招待ボタンが復活します。空文字のあいだはバナーを表示しません。
  *   例: const REFERRAL_URL = "https://www.genspark.ai/invite/xxxx";
  * ------------------------------------------------------------------------- */
-const REFERRAL_URL = "https://www.genspark.ai/bf-invite/cG40h6SJYQI1I3pC";
+const REFERRAL_URL = "";
 
 /* Genspark 公式トップ（フッターの固定リンク。招待URLとは無関係に常に表示） */
 const OFFICIAL_URL = "https://www.genspark.ai/";
